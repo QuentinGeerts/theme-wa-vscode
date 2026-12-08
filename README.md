@@ -3,9 +3,9 @@
 A calm color theme based on traditional Japanese colors: sumi-ink backgrounds, washi-paper text,
 cherry-blossom accents. Two variants: **Wa Dark** and **Wa Light**.
 
-![Wa Dark: a TypeScript file in VS Code](images/wa-dark.png)
+![Wa Dark: Source Control view with the Commit button and badges, a diff, and test output in the integrated terminal](images/wa-dark.png)
 
-![Wa Light: the same file in the light variant](images/wa-light.png)
+![Wa Light: the same view in the light variant](images/wa-light.png)
 
 It pairs with [theme-wa-terminal](https://github.com/QuentinGeerts/theme-wa-terminal), which brings the same
 colors to Windows Terminal and PowerShell, along with the fonts used below.
