@@ -1,0 +1,42 @@
+{
+  "name": "wa",
+  "displayName": "Wa",
+  "description": "Calm theme based on traditional Japanese colors: sumi-ink backgrounds, washi-paper text, cherry-blossom accents. Dark + light.",
+  "version": "1.0.0",
+  "publisher": "local",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/QuentinGeerts/theme-wa-vscode.git"
+  },
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Themes"
+  ],
+  "keywords": [
+    "theme",
+    "dark theme",
+    "light theme",
+    "japanese",
+    "sakura"
+  ],
+  "scripts": {
+    "vscode:prepublish": "pwsh -NoProfile -File build.ps1"
+  },
+  "contributes": {
+    "themes": [
+      {
+        "label": "Wa Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/wa-dark.json"
+      },
+      {
+        "label": "Wa Light",
+        "uiTheme": "vs",
+        "path": "./themes/wa-light.json"
+      }
+    ]
+  }
+}

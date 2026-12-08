@@ -1,0 +1,7 @@
+# The .vsix contains only the generated themes and the documentation.
+# Everything is excluded, then the files to ship are added back (package.json is always included).
+**
+!themes/*.json
+!README.md
+!CHANGELOG.md
+!LICENSE

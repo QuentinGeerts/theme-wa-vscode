@@ -1,14 +1,11 @@
-﻿# Generates the Wa Dark / Wa Light VS Code themes from template.json, packages the .vsix and installs it.
-# Usage: pwsh -File build.ps1 [-NoInstall] [-OutDir <folder for the .vsix>]
-# By default the .vsix goes to ..\vscode\ (the kit folder).
-param([switch]$NoInstall, [string]$OutDir = (Join-Path $PSScriptRoot '..\vscode'))
+﻿# Generates the Wa Dark / Wa Light color themes (themes/*.json) from src/template.json and the palettes below.
+# Usage: pwsh -File build.ps1
+# Packaging runs it first: "npx @vscode/vsce package" calls the vscode:prepublish script of package.json.
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
-$version = '1.0.0'
-$stage = Join-Path ([IO.Path]::GetTempPath()) "wa-vsix-$PID"
-Remove-Item -Recurse -Force -LiteralPath $stage -ErrorAction SilentlyContinue
 
-# Palettes. Every {key} in template.json is replaced with the value of the same name.
+# Palettes: the only place where the theme colors are defined.
+# Every {key} in src/template.json is replaced with the value of the same name.
 #   sakura   cherry blossom pink   accent, functions, tags
 #   shu      torii vermilion       keywords, errors
 #   kin      gold                  numbers, warnings, modified
@@ -44,10 +41,11 @@ $palettes = @{
   }
 }
 
-$template = Get-Content -Raw -Encoding utf8 (Join-Path $root 'template.json')
-$themesDir = Join-Path $stage 'extension/themes'
+$template = Get-Content -Raw -Encoding utf8 (Join-Path $root 'src/template.json')
+$manifest = Get-Content -Raw -Encoding utf8 (Join-Path $root 'package.json') | ConvertFrom-Json
+$themesDir = Join-Path $root 'themes'
 New-Item -ItemType Directory -Force $themesDir | Out-Null
-$contrib = @()
+
 foreach ($id in 'wa-dark', 'wa-light') {
   $p = $palettes[$id]
   $json = [regex]::Replace($template, '\{(\w+)\}', {
@@ -57,43 +55,13 @@ foreach ($id in 'wa-dark', 'wa-light') {
   $null = $json | ConvertFrom-Json   # checks that the JSON is valid
   $bad = [regex]::Matches($json, '"#[0-9A-Fa-f]*"') | Where-Object { $_.Value.Length -notin 9, 11 }
   if ($bad) { throw "Malformed color in ${id}: $($bad.Value -join ', ')" }
+
+  # package.json must declare this theme with the same label and base theme
+  $entry = $manifest.contributes.themes | Where-Object path -eq "./themes/$id.json"
+  if (-not $entry -or $entry.label -ne $p.name -or $entry.uiTheme -ne $p.uiTheme) {
+    throw "package.json: contributes.themes must list { label: '$($p.name)', uiTheme: '$($p.uiTheme)', path: './themes/$id.json' }"
+  }
+
   Set-Content -Encoding utf8NoBOM -LiteralPath (Join-Path $themesDir "$id.json") -Value $json
-  $contrib += [ordered]@{ label = $p.name; uiTheme = $p.uiTheme; path = "./themes/$id.json" }
+  "Theme: themes/$id.json"
 }
-
-$pkg = [ordered]@{
-  name = 'wa'; displayName = 'Wa'; version = $version; publisher = 'local'
-  description = 'Theme based on traditional Japanese colors, matching the Wa terminal. Dark + light.'
-  engines = @{ vscode = '^1.80.0' }; categories = @('Themes')
-  contributes = @{ themes = $contrib }
-}
-$pkg | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8NoBOM -LiteralPath (Join-Path $stage 'extension/package.json')
-
-# .vsix packaging (a zip with a manifest)
-@"
-<?xml version="1.0" encoding="utf-8"?>
-<PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011" xmlns:d="http://schemas.microsoft.com/developer/vsx-schema-design/2011">
-  <Metadata>
-    <Identity Language="en-US" Id="wa" Version="$version" Publisher="local" />
-    <DisplayName>Wa</DisplayName>
-    <Description xml:space="preserve">Theme based on traditional Japanese colors. Dark + light.</Description>
-    <Categories>Themes</Categories>
-    <Properties><Property Id="Microsoft.VisualStudio.Code.Engine" Value="^1.80.0" /></Properties>
-  </Metadata>
-  <Installation><InstallationTarget Id="Microsoft.VisualStudio.Code" /></Installation>
-  <Dependencies />
-  <Assets><Asset Type="Microsoft.VisualStudio.Code.Manifest" Path="extension/package.json" Addressable="true" /></Assets>
-</PackageManifest>
-"@ | Set-Content -Encoding utf8NoBOM -LiteralPath (Join-Path $stage 'extension.vsixmanifest')
-'<?xml version="1.0" encoding="utf-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension=".json" ContentType="application/json" /><Default Extension=".vsixmanifest" ContentType="text/xml" /></Types>' |
-  Set-Content -Encoding utf8NoBOM -LiteralPath (Join-Path $stage '[Content_Types].xml')
-
-New-Item -ItemType Directory -Force $OutDir | Out-Null
-$vsix = Join-Path (Resolve-Path $OutDir) "wa-$version.vsix"
-Remove-Item -Force -LiteralPath $vsix -ErrorAction SilentlyContinue
-Add-Type -AssemblyName System.IO.Compression.FileSystem
-[IO.Compression.ZipFile]::CreateFromDirectory($stage, $vsix)
-Remove-Item -Recurse -Force -LiteralPath $stage
-"Package: $vsix"
-
-if (-not $NoInstall) { & code --install-extension $vsix --force }
