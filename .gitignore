@@ -1,2 +1,4 @@
-# Intermediate files from the theme build
-theme-source/extension/
+node_modules/
+# Packages land in dist/ (npx @vscode/vsce package --out dist/), one built anywhere else is ignored
+*.vsix
+!dist/*.vsix

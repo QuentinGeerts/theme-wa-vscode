@@ -1,144 +1,89 @@
-# Wa kit 🌸
+# Wa — VS Code theme 🌸
 
-A calm, minimal Windows dev environment based on traditional Japanese colors:
-sumi-ink backgrounds, washi-paper text, cherry-blossom accents. One script sets it all up on a new PC.
+A calm color theme based on traditional Japanese colors: sumi-ink backgrounds, washi-paper text,
+cherry-blossom accents. Two variants: **Wa Dark** and **Wa Light**.
 
-| Part | What you get |
-|---|---|
-| **Fonts** | IBM Plex Mono (main) and JetBrains Mono (fallback for the prompt symbols) |
-| **VS Code** | *Wa Dark* and *Wa Light* themes, settings (clean JetBrains-like layout), extensions |
-| **Windows Terminal** | *Wa* color scheme and window theme, PowerShell 7 profile (font, acrylic, 🌸 icon) |
-| **PowerShell** | Two-line prompt with Git status and command duration, greeting with weather, colored `ls` (messages in French), suggestion list under the line, Tab completion for the `claude` command (Claude Code) |
-
-## Palette
-
-| Name | Hex | Meaning | Used for |
-|---|---|---|---|
-| Sakura | `#F596AA` | cherry blossom | accent, functions, path, cursor |
-| Shu | `#EB6E4B` | torii vermilion | keywords, errors |
-| Kin | `#E6B422` | gold | numbers, warnings, changes |
-| Matcha | `#9CBB5C` | matcha tea | strings, success |
-| Asagi | `#48A6B8` | pale blue-green | parameters, folders, info |
-| Fuji | `#A59ACA` | wisteria | types, operators, Git branch |
-| Yamabuki | `#F8B500` | kerria yellow | constants, variables |
-| Kinari | `#E8DCC6` | washi paper | main text |
-| Nibi | `#828282` | faded ink | comments, muted text |
-| Sumi | `#1C1B22` | sumi ink | background |
-
-*Wa Light* uses the same hues, darkened for contrast on a `#FAF6EE` paper background.
-
-## Requirements
-
-- Windows 10 or 11
-- [PowerShell 7.2+](https://aka.ms/powershell): `winget install Microsoft.PowerShell`
-- [VS Code](https://code.visualstudio.com): `winget install Microsoft.VisualStudioCode`
-- Windows Terminal (built into Windows 11): open it once, then close it, so it creates its settings file
-- Git, to clone the kit: `winget install Git.Git`
+It pairs with [theme-wa-terminal](https://github.com/QuentinGeerts/theme-wa-terminal), which brings the same
+colors to Windows Terminal and PowerShell, along with the fonts used below.
 
 ## Installation
 
-```powershell
-git clone https://github.com/QuentinGeerts/kit-wa.git
-cd kit-wa
-pwsh -ExecutionPolicy Bypass -File .\install.ps1
-```
-
-Then **fully close VS Code and Windows Terminal and reopen them**: newly installed fonts only show up after a real restart.
-
-Everything is installed for the current user, no administrator rights needed. Every file that gets replaced is backed up next to it first (`….backup-<date>`).
-
-### If VS Code Settings Sync is on
-
-Settings Sync already brings your VS Code settings and Marketplace extensions, but not the Wa theme (a local extension) nor anything outside VS Code. Run:
+The packaged theme is in `dist/`, so no build tool is needed:
 
 ```powershell
-pwsh -ExecutionPolicy Bypass -File .\install.ps1 -WithSync
+git clone https://github.com/QuentinGeerts/theme-wa-vscode.git
+code --install-extension .\theme-wa-vscode\dist\wa-1.0.0.vsix
 ```
 
-VS Code then only gets the Wa theme; fonts, Windows Terminal and the PowerShell profile are installed as usual.
+Then pick it with **Ctrl+K Ctrl+T** (*Preferences: Color Theme*), or in `settings.json`:
 
-### Options
+```jsonc
+"workbench.colorTheme": "Wa Dark",
+"workbench.preferredDarkColorTheme": "Wa Dark",
+"workbench.preferredLightColorTheme": "Wa Light"
+```
 
-| Option | Effect |
+The theme was designed with **IBM Plex Mono** (`"editor.fontFamily": "'IBM Plex Mono', 'JetBrains Mono', monospace"`).
+
+## Palette
+
+| Name | Dark | Light | Meaning | Used for |
+|---|---|---|---|---|
+| Sakura | `#F596AA` | `#B83E64` | cherry blossom | accent, functions, tags, cursor |
+| Shu | `#EB6E4B` | `#BF4520` | torii vermilion | keywords, errors |
+| Kin | `#E6B422` | `#876500` | gold | numbers, warnings, modified |
+| Matcha | `#9CBB5C` | `#557516` | matcha tea | strings, added |
+| Asagi | `#48A6B8` | `#1E7183` | pale blue-green | parameters, attributes, info |
+| Fuji | `#A59ACA` | `#6656A3` | wisteria | types, operators |
+| Yamabuki | `#F8B500` | `#A35A00` | kerria yellow | constants, enum members |
+| Kinari / ink | `#E8DCC6` | `#2A2930` | washi paper / ink | main text |
+| Nibi | `#828282` | `#8A8378` | faded ink | comments |
+| Background | `#1C1B22` | `#FAF6EE` | sumi ink / paper | editor |
+
+## Development
+
+Requirements: [PowerShell 7](https://aka.ms/powershell) and Node.js (for `npx`).
+
+| To change | Edit |
 |---|---|
-| `-WithSync` | VS Code: install only the Wa theme, leave settings and extensions to Settings Sync |
-| `-SkipFonts` | do not install the fonts |
-| `-SkipVSCode` | leave VS Code alone |
-| `-SkipExtensions` | copy the VS Code settings but install neither the theme nor the extensions |
-| `-SkipTerminal` | leave Windows Terminal alone |
-| `-SkipProfile` | do not copy the PowerShell profile, its modules nor CompletionPredictor |
+| The colors | the `$palettes` table in `build.ps1` (the only place colors are defined) |
+| Which color goes on which element | `src/template.json` (`{sakura}`, `{fg}`… are palette keys) |
+| Name, version, declared themes | `package.json` |
 
-### What the installer does
+```powershell
+pwsh -File .\build.ps1                       # regenerates themes\wa-dark.json and themes\wa-light.json
+npx @vscode/vsce ls                          # lists the files that go into the package
+npx @vscode/vsce package --out dist/         # runs build.ps1, then writes dist\wa-<version>.vsix
+code --install-extension .\dist\wa-1.0.0.vsix --force
+```
 
-1. **Fonts**: copies the `.ttf` files to `%LOCALAPPDATA%\Microsoft\Windows\Fonts` and registers them for the current user.
-2. **VS Code**: installs `vscode\wa-1.0.0.vsix` and the extensions listed in `vscode\extensions.txt`, then copies `vscode\settings.json`.
-3. **Windows Terminal**: adds (or replaces) the *Wa* color scheme and window theme, applies the profile settings from `terminal\wa.json` to the PowerShell 7 profile and makes it the default. The rest of your Terminal configuration is kept.
-4. **PowerShell**: copies the profile to `$PROFILE` and the modules of `powershell\Modules\` next to it (`Documents\PowerShell\Modules`), then installs [CompletionPredictor](https://github.com/PowerShell/CompletionPredictor) from the PowerShell Gallery if it is missing.
+`build.ps1` checks that the generated JSON is valid, that every color is well formed and that
+`package.json` declares both themes. `.vscodeignore` keeps the package down to `themes/`, this README,
+the changelog and the license.
 
-### Completion for `claude`
+To release a new version: bump `version` in `package.json`, add an entry to `CHANGELOG.md`, package again.
 
-When [Claude Code](https://code.claude.com/docs) is installed, the `ClaudeCompletion` module completes the `claude` command, with Tab and in the suggestion list under the line (CompletionPredictor):
+### Publishing on the Marketplace
 
-| You type | You get |
-|---|---|
-| `claude plugin <Tab>` | subcommands, with their description |
-| `claude plugin update <Tab>` | installed plugins (`name@marketplace`) |
-| `claude plugin install form` | plugins offered by the known marketplaces |
-| `claude plugin update -<Tab>` | options not typed yet |
-| `claude plugin marketplace update <Tab>` | known marketplaces |
-
-Subcommands and options are read from `claude … --help` and cached in `%LOCALAPPDATA%\ClaudeCompletion` until Claude Code is updated, so they follow the installed version. The suggestion list shows them once the next word is started (`claude plugin up`), not right after a space.
-
-## Updating the kit
-
-After changing something on your main PC (theme colors, Terminal, VS Code settings, PowerShell profile):
-
-1. **Make the change.**
-   - VS Code theme colors: edit the palette in `theme-source\build.ps1`.
-   - Which color goes on which code element (keywords, strings…): `theme-source\template.json`.
-   - Windows Terminal, VS Code settings, PowerShell profile: change them as usual on your PC.
-2. **Pull your current configuration into the kit:**
-
-   ```powershell
-   pwsh -File .\update-kit.ps1
-   ```
-
-   It rebuilds the VS Code theme if its sources changed (and reinstalls it), copies your VS Code settings and extension list, Windows Terminal scheme/theme/profile, PowerShell profile and its modules into the kit, then shows what changed. Options: `-ForceTheme` rebuilds the theme anyway, `-SkipTheme` skips it.
-3. **Push:**
-
-   ```powershell
-   git add -A
-   git commit -m "Update the kit"
-   git push
-   ```
-
-4. **On the other PC:**
-
-   ```powershell
-   git pull
-   pwsh -ExecutionPolicy Bypass -File .\install.ps1 -WithSync
-   ```
-
-Fonts are not picked up by `update-kit.ps1`: to change them, replace the files in `fonts\` and the font names in the settings.
+The theme is not published. The `publisher` field is `local`, so the extension ID is `local.wa`.
+Publishing requires a [Marketplace publisher](https://code.visualstudio.com/api/working-with-extensions/publishing-extension),
+then `npx @vscode/vsce publish`. Changing the publisher changes the extension ID: the `local.wa` copy
+has to be uninstalled, but settings keep working because they refer to the theme by its label (*Wa Dark*).
 
 ## Layout
 
 ```
-kit-wa/
-├── install.ps1              installer
-├── update-kit.ps1           pulls this PC's configuration into the kit
-├── fonts/                   IBM Plex Mono and JetBrains Mono, with their licenses
-├── vscode/
-│   ├── wa-1.0.0.vsix        Wa Dark / Wa Light theme
-│   ├── settings.json        VS Code settings
-│   └── extensions.txt       extensions to install (one per line)
-├── terminal/wa.json         Windows Terminal color scheme, window theme and profile settings
-├── powershell/              PowerShell profile
-│   └── Modules/             modules loaded by the profile (ClaudeCompletion)
-└── theme-source/            VS Code theme sources (palette + template) and build script
+theme-wa-vscode/
+├── package.json         extension manifest (themes declared under contributes.themes)
+├── .vscodeignore        what stays out of the .vsix
+├── build.ps1            palettes + generation of themes/*.json
+├── src/template.json    theme template: VS Code UI colors and syntax highlighting
+├── themes/              generated themes (Wa Dark, Wa Light)
+├── dist/                packaged theme (.vsix)
+├── CHANGELOG.md
+└── LICENSE
 ```
 
-## Credits
+## License
 
-- [IBM Plex Mono](https://github.com/IBM/plex) and [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) are distributed under the SIL Open Font License 1.1; their licenses are in `fonts\`.
-- Colors are named after traditional Japanese colors (*nihon no dentō-shoku*).
+[MIT](LICENSE). Colors are named after traditional Japanese colors (*nihon no dentō-shoku*).
